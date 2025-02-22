@@ -111,12 +111,22 @@ typedef struct
 typedef struct
 {
   uint8_t   wordCount;
-  union ump_device
+  struct ump_device
   {
     uint32_t  umpWords[4];
     uint8_t   umpBytes[sizeof(uint32_t)*4];
   } umpData;
 } UMP_PACKET, *PUMP_PACKET;
+
+void resolveUMPBytes(UMP_PACKET* packet, int wordIdx)
+{
+
+	for(uint8_t i = 0; i < sizeof(uint32_t); i++)
+	{
+		packet->umpData.umpBytes[i+wordIdx*4] = (packet->umpData.umpWords[wordIdx] >> (24-i*8));
+	}
+
+}
 
 //
 // Structure to aid in UMP SYSEX to USB MIDI 1.0
@@ -395,6 +405,7 @@ uint16_t tud_ump_write( uint8_t itf, uint32_t *words, uint16_t numWords )
       // Determine size of UMP packet based on message type
       //umpPacket.umpData.umpWords[0] = RtlUlongByteSwap(words[numProcessed]);
       umpPacket.umpData.umpWords[0] = words[numProcessed];
+      resolveUMPBytes(&umpPacket, 0);
 
       switch (umpPacket.umpData.umpBytes[0] & UMP_MT_MASK)
       {
@@ -442,6 +453,7 @@ uint16_t tud_ump_write( uint8_t itf, uint32_t *words, uint16_t numWords )
       for (int count = 1; count < umpPacket.wordCount; count++)
       {
         umpPacket.umpData.umpWords[count] = words[numProcessed + count];
+        resolveUMPBytes(&umpPacket, count);
       }
 
       // Now that we have full UMP packet, need to convert to USB MIDI 1.0 format
@@ -573,6 +585,7 @@ uint16_t tud_ump_write( uint8_t itf, uint32_t *words, uint16_t numWords )
           while (numberBytes && umpWritePacket.wordCount < 4)
           {
             umpWritePacket.umpData.umpWords[umpWritePacket.wordCount] = 0;
+            resolveUMPBytes(&umpWritePacket, umpWritePacket.wordCount);
 
             if (numberBytes > 2)
             {
