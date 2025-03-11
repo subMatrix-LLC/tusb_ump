@@ -120,12 +120,20 @@ typedef struct
 
 void resolveUMPBytes(UMP_PACKET* packet, int wordIdx)
 {
-
 	for(uint8_t i = 0; i < sizeof(uint32_t); i++)
 	{
 		packet->umpData.umpBytes[i+wordIdx*4] = (packet->umpData.umpWords[wordIdx] >> (24-i*8));
 	}
-
+}
+void resolveUMPWord(UMP_PACKET* packet, int wordIdx)
+{
+	uint32_t offset = wordIdx*4;
+	const uint32_t x = wordIdx*4;
+	packet->umpData.umpWords[wordIdx] =
+			(packet->umpData.umpBytes[x + 0] << 24) |
+			(packet->umpData.umpBytes[x + 1] << 16) |
+			(packet->umpData.umpBytes[x + 2] << 8) |
+			(packet->umpData.umpBytes[x + 3]);
 }
 
 //
@@ -286,7 +294,8 @@ uint16_t tud_ump_read( uint8_t itf, uint32_t *pkts, uint16_t numAvail )
   if (!ump->ump_interface_selected)
   {
     // Always look for enough space to process in a SYSEX message
-    while ((numAvail - numProcessed) >= 2)
+	  //TODO FIX
+    while ((numAvail - numProcessed) >= 1/*2*/)
     {
       // Get next word from USB
       uint32_t readWord;
@@ -307,6 +316,7 @@ uint16_t tud_ump_read( uint8_t itf, uint32_t *pkts, uint16_t numAvail )
           for (uint8_t count = 0; count < pkt.wordCount; count++)
           {
             pkts[numRead++] = pkt.umpData.umpWords[count];
+
           }
         }
       }
@@ -1050,6 +1060,8 @@ Return Value:
         umpPkt->umpData.umpBytes[0] = UMP_MT_DATA_64 | cbl_num;   // Message Type and group
 
         umpPkt->wordCount = 2;
+        resolveUMPWord(umpPkt, 0);
+        resolveUMPWord(umpPkt, 1);
         // Transfer in bytes
         copyPos = firstByte;
         for (uint8_t count = 2; count < 8; count++)
@@ -1090,6 +1102,8 @@ Return Value:
 
 COMPLETE_1BYTE:
         umpPkt->wordCount = 2;
+        resolveUMPWord(umpPkt, 0);
+        resolveUMPWord(umpPkt, 1);
         // Transfer in bytes
         copyPos = firstByte;
         for (uint8_t count = 2; count < 8; count++)
@@ -1120,6 +1134,8 @@ COMPLETE_1BYTE:
         }
 
         umpPkt->wordCount = 2;
+        resolveUMPWord(umpPkt, 0);
+        resolveUMPWord(umpPkt, 1);
         // Transfer in bytes
         copyPos = firstByte;
         for (uint8_t count = 2; count < 8; count++)
@@ -1151,6 +1167,8 @@ COMPLETE_1BYTE:
         }
 
         umpPkt->wordCount = 2;
+        resolveUMPWord(umpPkt, 0);
+        resolveUMPWord(umpPkt, 1);
         // Transfer in bytes
         copyPos = firstByte;
         for (uint8_t count = 2; count < 8; count++)
@@ -1178,6 +1196,7 @@ COMPLETE_1BYTE:
         }
 
         umpPkt->wordCount = 1;
+        resolveUMPWord(umpPkt, 0);
         break;
 
     case MIDI_1_CIN_SYSCOM_2BYTE:
@@ -1188,6 +1207,7 @@ COMPLETE_1BYTE:
             umpPkt->umpData.umpBytes[count] = pBuffer[count];
         }
         umpPkt->wordCount = 1;
+        resolveUMPWord(umpPkt, 0);
         break;
 
     case MIDI_1_CIN_MISC:
