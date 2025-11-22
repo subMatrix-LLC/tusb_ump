@@ -673,7 +673,9 @@ uint16_t tud_ump_write( uint8_t itf, uint32_t *words, uint16_t numWords )
       // Should already be UMP formatted, so just pass along
       uint16_t numAvailable = tu_fifo_remaining(&ump->tx_ff) / 4;
       numProcessed = (numAvailable < numWords) ? numAvailable : numWords;
-      tu_fifo_write_n(&ump->tx_ff, (void*)words, numProcessed*4);
+      auto nWritten = tu_fifo_write_n(&ump->tx_ff, (void*)words, numProcessed*4);
+      if(nWritten != numProcessed*4)
+    	  assert(0);
     }
   }
 
